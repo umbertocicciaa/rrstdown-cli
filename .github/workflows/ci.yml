@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Installs the toolchain from rust-toolchain.toml (stable + components).
+      - run: rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Check the published package builds on its own
+        run: cargo publish --dry-run --locked
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: rustup toolchain install
+      # Includes tests/posix.rs and tests/scenarios.rs (ISO/IEC 25022 tasks).
+      - run: cargo test --locked
+
+  msrv:
+    name: Minimum supported Rust version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Read rust-version from Cargo.toml
+        run: echo "MSRV=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].rust_version')" >> "$GITHUB_ENV"
+      - run: rustup toolchain install "$MSRV" --profile minimal
+      # `+toolchain` overrides rust-toolchain.toml.
+      - run: cargo "+$MSRV" check --locked --bins
+
+  man-page:
+    name: Lint the manual page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y mandoc
+      - run: mandoc -Tlint -W warning doc/rrstdown.1
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@v2.91.6
+        with:
+          tool: cargo-llvm-cov
+      # `cargo cov` is defined in .cargo/config.toml. The threshold is
+      # requirement MA-2 in docs/quality/ISO-IEC-25010.md.
+      - run: cargo cov --lcov --output-path lcov.info --fail-under-lines 90
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage
+          path: lcov.info

@@ -1,0 +1,45 @@
+[package]
+name = "rrstdown-cli"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A POSIX command-line tool that converts CommonMark (Markdown) to HTML"
+license = "MIT"
+repository = "https://github.com/umbertocicciaa/rrstdown-cli"
+readme = "README.md"
+keywords = ["markdown", "commonmark", "html", "cli", "posix"]
+categories = ["command-line-utilities", "text-processing"]
+# Only what is needed to build, test and document the tool.
+include = ["/src/**/*", "/tests/**/*", "/doc/**/*", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+
+[[bin]]
+name = "rrstdown"
+path = "src/main.rs"
+
+# `cargo binstall rrstdown-cli` downloads the prebuilt archives from GitHub Releases.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-v{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[dependencies]
+rrstdown = "0.1.1"
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.192"
+
+[lints.rust]
+unreachable_pub = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

@@ -1,0 +1,172 @@
+.\" Manual page for rrstdown(1). Sections follow the POSIX.1-2024
+.\" (IEEE Std 1003.1) utility description format.
+.TH RRSTDOWN 1 2026-12-23 "rrstdown-cli 0.1.0" "User Commands"
+.SH NAME
+rrstdown \- convert CommonMark (Markdown) to HTML
+.SH SYNOPSIS
+.B rrstdown
+.RB [ \-o
+.IR output ]
+.RI [ file ...]
+.br
+.B rrstdown
+.B \-h
+.br
+.B rrstdown
+.B \-V
+.SH DESCRIPTION
+The
+.B rrstdown
+utility reads the
+.I file
+operands in order, joins them into one CommonMark 0.31.2 document and writes
+its HTML rendering to standard output, or to
+.I output
+when
+.B \-o
+is given.
+.PP
+Every input is read before anything is written, so the output can replace one
+of the inputs, and nothing is written when an input cannot be read.
+.SH OPTIONS
+The utility conforms to the Utility Syntax Guidelines of POSIX.1-2024 (XBD
+section 12.2).
+Options must come before the operands; the first operand ends the options, as
+does the argument
+.BR \-\- .
+.TP
+.BI \-o " output"
+Write the HTML to the file
+.I output
+instead of standard output.
+The file is created if needed and replaced if it exists.
+An
+.I output
+of
+.B \-
+means standard output.
+If
+.B \-o
+is given more than once, the last one is used.
+.TP
+.BR \-h ", " \-\-help
+Write a usage summary to standard output and exit.
+.TP
+.BR \-V ", " \-\-version
+Write version information to standard output and exit.
+.PP
+The long forms
+.B \-\-help
+and
+.B \-\-version
+are extensions to POSIX.1.
+.SH OPERANDS
+.TP
+.I file
+A pathname of a Markdown file.
+If no
+.I file
+operands are given, or for an operand of
+.BR \- ,
+standard input is used.
+A file whose name starts with
+.B \-
+can be named as
+.BI ./ \-name
+or given after
+.BR \-\- .
+.SH STDIN
+Standard input is used only as described in OPERANDS.
+.SH INPUT FILES
+Text files in any encoding compatible with UTF-8.
+A leading UTF-8 byte order mark is ignored.
+Invalid UTF-8 sequences are replaced with U+FFFD and a warning is written to
+standard error.
+Where an input does not end with a newline, one is added before the next input.
+.SH ENVIRONMENT VARIABLES
+None affect the execution of
+.BR rrstdown .
+Messages are in English and the conversion does not depend on the locale.
+.SH ASYNCHRONOUS EVENTS
+Default.
+In particular, when standard output is a pipe whose reader has exited,
+.B rrstdown
+is terminated by SIGPIPE, like other filters.
+.SH STDOUT
+The HTML, unless
+.B \-o
+names a file; or the output of
+.B \-h
+or
+.BR \-V .
+Nothing else is written to standard output.
+.SH STDERR
+Diagnostic messages only, each one line in the form
+.PP
+.RS
+.EX
+rrstdown: \fIfile\fP: \fIdescription\fP
+.EE
+.RE
+.PP
+When standard input and standard error are both terminals and standard input is
+going to be read, a one-line reminder of how to end the input is written.
+.SH OUTPUT FILES
+The file named by
+.BR \-o ,
+which receives the HTML.
+.SH EXTENDED DESCRIPTION
+The conversion follows the CommonMark specification 0.31.2 and is done by the
+.B rrstdown
+Rust library.
+Raw HTML in the input is passed through unchanged, as the specification
+requires; do not convert untrusted input for display in a browser without
+sanitizing the result.
+.SH EXIT STATUS
+.TP
+.B 0
+Successful completion.
+.TP
+.B 1
+An input could not be read or the output could not be written.
+.TP
+.B 2
+The command line was invalid.
+.SH CONSEQUENCES OF ERRORS
+If an input cannot be read, a diagnostic is written for each such input,
+nothing is written to the output and the exit status is 1.
+If the output cannot be written, it may be incomplete.
+.SH EXAMPLES
+Convert a file:
+.PP
+.RS
+.EX
+rrstdown README.md > README.html
+.EE
+.RE
+.PP
+Join several files into one page:
+.PP
+.RS
+.EX
+rrstdown \-o book.html intro.md chapter\-1.md chapter\-2.md
+.EE
+.RE
+.PP
+Use it in a pipeline:
+.PP
+.RS
+.EX
+curl \-fsSL https://example.com/notes.md | rrstdown | less
+.EE
+.RE
+.SH SEE ALSO
+.BR cat (1)
+.PP
+CommonMark Spec 0.31.2: https://spec.commonmark.org/0.31.2/
+.SH STANDARDS
+Command syntax, standard streams, exit status and signal handling follow
+POSIX.1-2024 (IEEE Std 1003.1-2024, ISO/IEC/IEEE 9945).
+See the conformance notes in the
+.B rrstdown-cli
+repository.

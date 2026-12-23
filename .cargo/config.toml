@@ -1,0 +1,5 @@
+# Coverage requires `cargo install cargo-llvm-cov` (the llvm-tools component
+# is pulled in by rust-toolchain.toml).
+[alias]
+cov = "llvm-cov --all-targets"
+cov-html = "llvm-cov --all-targets --html"
